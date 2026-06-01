@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panini Mundial 2026 - Control</title>
+<style>
+body{font-family:Arial;margin:0;background:#f2f2f2}
+header{background:#b30000;color:#fff;padding:15px;text-align:center}
+.container{padding:15px;max-width:1200px;margin:auto}
+select,input{padding:10px;margin:5px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.card{background:white;padding:10px;border-radius:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+.sticker{background:white;border:1px solid #ccc;border-radius:6px;padding:8px;text-align:center;cursor:pointer}
+.have{background:#b9f6ca}
+</style>
+</head>
+<body>
+<header><h1>⚽ Control Álbum Panini Mundial 2026</h1></header>
+<div class="container">
+
+<select id="teamFilter" onchange="render()"></select>
+<input id="search" placeholder="Buscar código..." oninput="render()">
+
+<div class="stats">
+<div class="card">Tengo: <span id="have">0</span></div>
+<div class="card">Faltan: <span id="missing">0</span></div>
+<div class="card">Progreso: <span id="percent">0</span>%</div>
+<button onclick="exportar()">Exportar CSV</button>
+</div>
+
+<div id="grid" class="grid"></div>
+
+</div>
+
+<script>
+const teams=[
+"FWC","ARG","BRA","USA","MEX","PER","ESP","FRA","GER","ENG",
+"POR","ITA","NED","BEL","CRO","URU","COL","CHI","JPN","KOR",
+"AUS","MAR","SEN","CMR","NGA","EGY","CAN","CRC","PAR","ECU",
+"VEN","BOL","SUI","SWE","DEN","NOR","POL","CZE","SRB","TUR",
+"GRE","UKR","AUT","HUN","ROU","IRN","KSA","QAT","NZL"
+];
+
+let stickers=[];
+teams.forEach(t=>{
+let max=t==="FWC"?20:20;
+for(let i=1;i<=max;i++){
+stickers.push(`${t}-${String(i).padStart(2,'0')}`);
+}
+});
+
+let have=JSON.parse(localStorage.getItem("panini2026codes"))||[];
+
+const sel=document.getElementById("teamFilter");
+sel.innerHTML='<option value="">Todas las selecciones</option>';
+teams.forEach(t=>{
+sel.innerHTML+=`<option value="${t}">${t}</option>`;
+});
+
+function save(){
+localStorage.setItem("panini2026codes",JSON.stringify(have));
+}
+
+function render(){
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+const team=sel.value;
+const search=document.getElementById("search").value.toUpperCase();
+
+stickers.forEach(code=>{
+if(team && !code.startsWith(team)) return;
+if(search && !code.includes(search)) return;
+
+const d=document.createElement("div");
+d.className="sticker"+(have.includes(code)?" have":"");
+d.textContent=code;
+d.onclick=()=>toggle(code);
+grid.appendChild(d);
+});
+
+document.getElementById("have").textContent=have.length;
+document.getElementById("missing").textContent=stickers.length-have.length;
+document.getElementById("percent").textContent=((have.length/stickers.length)*100).toFixed(1);
+}
+
+function toggle(code){
+if(have.includes(code)){
+have=have.filter(x=>x!==code);
+}else{
+have.push(code);
+}
+save();
+render();
+}
+
+function exportar(){
+let csv="Figuritas\n"+have.sort().join("\n");
+let blob=new Blob([csv],{type:'text/csv'});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="panini2026.csv";
+a.click();
+}
+
+render();
+</script>
+</body>
+</html>
